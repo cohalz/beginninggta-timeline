@@ -1,0 +1,59 @@
+name: Build and Deploy to Cloudflare Workers
+
+on:
+  push:
+    branches:
+      - main
+  # スプレッドシートを直したあとは、Actions の画面から手動で実行する
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read    # checkout 用
+      id-token: write   # GitHub の OIDC トークンを受け取る（Google Cloud の認証に使う）
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run tests
+        run: python3 -m unittest discover -s tests
+
+      # サービスアカウントの鍵は使わず、OIDC（Workload Identity Federation）で認証する。
+      # 認証情報のファイルが作業フォルダに作られるので、checkout より後に置く
+      # Actions のログは、リポジトリを公開するとだれでも読める。Google Cloud の識別子をログに残さないよう、
+      # 値は Secrets から受け取り（ログでは伏せ字になる）、プロジェクトの ID を環境変数に出させない
+      - name: Authenticate to Google Cloud
+        id: auth
+        uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ secrets.GCP_SERVICE_ACCOUNT }}
+          export_environment_variables: false
+
+      # 実データはリポジトリに置かず、ここでスプレッドシートから取得する。
+      # タブや列が足りない・データが空、などの問題があればここで止まり、デプロイしない。
+      # 認証情報のファイルの場所は、環境変数に出させていないので、ここで直接渡す
+      - name: Fetch master data from Google Sheets
+        run: python3 scripts/fetch_data.py
+        env:
+          SHEET_ID: ${{ secrets.SHEET_ID }}
+          GOOGLE_APPLICATION_CREDENTIALS: ${{ steps.auth.outputs.credentials_file_path }}
+
+      - name: Build public/index.html from fetched CSVs
+        run: python3 scripts/build.py
+
+      - name: Deploy to Cloudflare Workers
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

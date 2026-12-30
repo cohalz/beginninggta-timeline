@@ -1,0 +1,16 @@
+__pycache__/
+*.pyc
+.wrangler/
+node_modules/
+gap_targets.csv
+.DS_Store
+
+# スプレッドシートから取得した実データ（リポジトリには含めない）
+data-local/
+# 実データを埋め込んだ生成物（scripts/build.py が作る）
+public/index.html
+# ローカルの設定と鍵
+.env
+.venv/
+# google-github-actions/auth が作る一時的な認証情報
+gha-creds-*.json

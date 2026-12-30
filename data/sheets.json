@@ -1,0 +1,56 @@
+{
+  "members": {
+    "tab": "members",
+    "columns": {
+      "id": "member_id",
+      "name": "character_name",
+      "player": "player_name",
+      "color": "color_hex",
+      "org": "affiliation"
+    },
+    "optional": [
+      "excluded",
+      "exclusion_reason",
+      "guideline_url"
+    ]
+  },
+  "landmarks": {
+    "tab": "landmarks",
+    "columns": {
+      "id": "landmark_id",
+      "postal": "postal_code",
+      "x": "map_x",
+      "y": "map_y"
+    }
+  },
+  "day_dates": {
+    "tab": "Day*",
+    "unique": true
+  },
+  "highlights": {
+    "tab": "highlights",
+    "columns": {
+      "time": "time_jst"
+    },
+    "optional": [
+      "tier"
+    ]
+  },
+  "events": {
+    "tab": "Day*",
+    "columns": {
+      "time": "time_jst",
+      "member_name": "character_name",
+      "desc": "description",
+      "yt_vid": "jump_url",
+      "yt_sec": "video_seconds"
+    }
+  },
+  "streams": {
+    "tab": "streams",
+    "columns": {
+      "start": "stream_start_jst",
+      "length": "video_length"
+    }
+  }
+}
